@@ -240,11 +240,11 @@
 
     <!-- Navigation Tabs -->
     <div class="nav-tabs">
-      <button class="tab-btn active non-recruiter-only" id="tabDashBtn" onclick="switchTab('dashboard', this)">📊 Dashboard</button>
+      <button class="tab-btn active" id="tabDashBtn" onclick="switchTab('dashboard', this)">📊 Dashboard</button>
       <button class="tab-btn" id="tabLookupBtn" onclick="switchTab('lookup', this)">🔍 Tra cứu hàng loạt</button>
       <button class="tab-btn non-recruiter-only" onclick="switchTab('employees', this)">👥 Quản lý nhân sự</button>
       <button class="tab-btn non-recruiter-only" onclick="switchTab('registration', this)">📝 Đăng ký MST mới (05-ĐK)</button>
-      <button class="tab-btn non-recruiter-only" onclick="switchTab('history', this)">📜 Lịch sử tra cứu</button>
+      <button class="tab-btn" onclick="switchTab('history', this)">📜 Lịch sử tra cứu</button>
       <button class="tab-btn non-recruiter-only" id="tabAdminBtn" onclick="switchTab('admin', this)">⚙️ Quản trị & Lịch tự động</button>
     </div>
 
@@ -708,11 +708,7 @@
       } else {
         document.getElementById("chkSyncEmp").checked = true;
       }
-      if (isRecruiter) {
-        switchTab("lookup", document.getElementById("tabLookupBtn"));
-      } else {
-        switchTab("dashboard", document.getElementById("tabDashBtn"));
-      }
+      switchTab("dashboard", document.getElementById("tabDashBtn"));
     }
 
     (async function initSession() {
