@@ -240,12 +240,12 @@
 
     <!-- Navigation Tabs -->
     <div class="nav-tabs">
-      <button class="tab-btn active" onclick="switchTab('dashboard', this)">📊 Dashboard</button>
-      <button class="tab-btn" onclick="switchTab('lookup', this)">🔍 Tra cứu hàng loạt</button>
-      <button class="tab-btn" onclick="switchTab('employees', this)">👥 Quản lý nhân sự</button>
-      <button class="tab-btn" onclick="switchTab('registration', this)">📝 Đăng ký MST mới (05-ĐK)</button>
-      <button class="tab-btn" onclick="switchTab('history', this)">📜 Lịch sử tra cứu</button>
-      <button class="tab-btn" id="tabAdminBtn" onclick="switchTab('admin', this)">⚙️ Quản trị & Lịch tự động</button>
+      <button class="tab-btn active non-recruiter-only" id="tabDashBtn" onclick="switchTab('dashboard', this)">📊 Dashboard</button>
+      <button class="tab-btn" id="tabLookupBtn" onclick="switchTab('lookup', this)">🔍 Tra cứu hàng loạt</button>
+      <button class="tab-btn non-recruiter-only" onclick="switchTab('employees', this)">👥 Quản lý nhân sự</button>
+      <button class="tab-btn non-recruiter-only" onclick="switchTab('registration', this)">📝 Đăng ký MST mới (05-ĐK)</button>
+      <button class="tab-btn non-recruiter-only" onclick="switchTab('history', this)">📜 Lịch sử tra cứu</button>
+      <button class="tab-btn non-recruiter-only" id="tabAdminBtn" onclick="switchTab('admin', this)">⚙️ Quản trị & Lịch tự động</button>
     </div>
 
     <!-- TAB 1: DASHBOARD -->
@@ -330,10 +330,10 @@
             <span>–</span>
             <input type="number" id="delayMax" value="3.5" min="0.5" max="60" step="0.5" style="width:65px;" />
           </div>
-          <div class="divider"></div>
-          <div class="control-group">
+          <div class="divider admin-only"></div>
+          <div class="control-group admin-only">
             <input type="checkbox" id="chkSyncEmp" checked />
-            <label for="chkSyncEmp">Lưu tự động vào Danh sách nhân sự</label>
+            <label for="chkSyncEmp">Lưu tự động vào Danh sách nhân sự & Chờ ĐK</label>
           </div>
         </div>
       </div>
@@ -623,6 +623,7 @@
       <div class="form-field">
         <label>Vai trò</label>
         <select id="uRole">
+          <option value="recruiter">Tuyển dụng (Chỉ tra cứu)</option>
           <option value="hr">Nhân sự (HR)</option>
           <option value="accountant">Kế toán (Accountant)</option>
           <option value="admin">Quản trị (Admin)</option>
@@ -693,14 +694,25 @@
     function onAuthenticated() {
       document.getElementById("loginBackdrop").classList.remove("active");
       document.getElementById("mainApp").style.display = "flex";
-      const roleLabels = { admin: "Admin", hr: "Nhân sự", accountant: "Kế toán" };
+      const roleLabels = { admin: "Admin", hr: "Nhân sự", accountant: "Kế toán", recruiter: "Tuyển dụng" };
       document.getElementById("userBadge").textContent = `👤 ${currentUser.full_name || currentUser.username} (${roleLabels[currentUser.role] || currentUser.role})`;
 
       const isAdmin = currentUser.role === "admin";
       const isHrOrAdmin = isAdmin || currentUser.role === "hr";
+      const isRecruiter = currentUser.role === "recruiter";
       document.querySelectorAll(".admin-only, .admin-only-block").forEach(el => el.style.display = isAdmin ? "" : "none");
       document.querySelectorAll(".hr-only").forEach(el => el.style.display = isHrOrAdmin ? "" : "none");
-      loadDashboard();
+      document.querySelectorAll(".non-recruiter-only").forEach(el => el.style.display = isRecruiter ? "none" : "");
+      if (!isAdmin) {
+        document.getElementById("chkSyncEmp").checked = false;
+      } else {
+        document.getElementById("chkSyncEmp").checked = true;
+      }
+      if (isRecruiter) {
+        switchTab("lookup", document.getElementById("tabLookupBtn"));
+      } else {
+        switchTab("dashboard", document.getElementById("tabDashBtn"));
+      }
     }
 
     (async function initSession() {

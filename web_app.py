@@ -97,12 +97,12 @@ class ManualLookupRequest(BaseModel):
     sync_employee: bool = True
 
 
-def _extract_username(authorization: Optional[str]) -> str:
+def _extract_user_claims(authorization: Optional[str]) -> tuple[str, str]:
     if authorization and authorization.lower().startswith("bearer "):
         payload = decode_token(authorization.split(" ", 1)[1].strip())
         if payload and payload.get("sub"):
-            return payload["sub"]
-    return "web_user"
+            return payload["sub"], payload.get("role", "recruiter")
+    return "web_user", "recruiter"
 
 
 class ExportRequest(BaseModel):
@@ -220,7 +220,9 @@ def lookup_auto(
     """
     scraper = _get_scraper(req.session_id)
     gdt_mode = "personal" if req.mode == "cccd" else "business"
-    checked_by = _extract_username(authorization)
+    checked_by, user_role = _extract_user_claims(authorization)
+    allow_sync = bool(req.sync_employee and user_role != "recruiter")
+    allow_reg_not_found = (user_role == "admin")
     logs: list[str] = []
 
     # Nếu bật OCR tự động, thử tối đa max_attempts lần
@@ -257,7 +259,7 @@ def lookup_auto(
                     data=data,
                     result_status="Thành công",
                     checked_by=checked_by,
-                    sync_employee=req.sync_employee,
+                    sync_employee=allow_sync,
                 )
                 db.commit()
                 return {"status": "ok", "data": data, "logs": logs}
@@ -269,16 +271,16 @@ def lookup_auto(
                 elif code == "NOT_FOUND":
                     if req.mode in ("both", "mst"):
                         fb_res = _fallback_personal_auto(
-                            scraper, req.value, req.ocr_threshold, db, checked_by, req.sync_employee, logs
+                            scraper, req.value, req.ocr_threshold, db, checked_by, allow_sync, logs
                         )
                         if fb_res is not None:
                             if fb_res.get("status") == "ok":
                                 return fb_res
-                            # Đã xác nhận không tìm thấy trên cả 2 cổng
+                            # Chỉ tài khoản admin mới tự động chuyển người chưa có MST sang Chờ đăng ký
                             record_lookup_result(
                                 db, input_value=req.value, data=None,
                                 result_status="Không tìm thấy", note="NOT_FOUND",
-                                checked_by=checked_by, sync_employee=req.sync_employee,
+                                checked_by=checked_by, sync_employee=allow_reg_not_found,
                             )
                             db.commit()
                             return fb_res
@@ -301,7 +303,7 @@ def lookup_auto(
                     record_lookup_result(
                         db, input_value=req.value, data=None,
                         result_status="Không tìm thấy", note="NOT_FOUND",
-                        checked_by=checked_by, sync_employee=req.sync_employee,
+                        checked_by=checked_by, sync_employee=allow_reg_not_found,
                     )
                     db.commit()
                     return {"status": "not_found", "logs": logs}
@@ -335,7 +337,9 @@ def lookup_manual(
     """Gửi mã CAPTCHA do người dùng xác nhận trên trình duyệt."""
     scraper = _get_scraper(req.session_id)
     gdt_mode = "personal" if req.mode == "cccd" else "business"
-    checked_by = _extract_username(authorization)
+    checked_by, user_role = _extract_user_claims(authorization)
+    allow_sync = bool(req.sync_employee and user_role != "recruiter")
+    allow_reg_not_found = (user_role == "admin")
 
     try:
         data = (
@@ -351,7 +355,7 @@ def lookup_manual(
             data=data,
             result_status="Thành công",
             checked_by=checked_by,
-            sync_employee=req.sync_employee,
+            sync_employee=allow_sync,
         )
         db.commit()
         return {"status": "ok", "data": data}
@@ -376,7 +380,7 @@ def lookup_manual(
             if req.mode in ("both", "mst"):
                 fb_logs: list[str] = []
                 fb_res = _fallback_personal_auto(
-                    scraper, req.value, 0.45, db, checked_by, req.sync_employee, fb_logs
+                    scraper, req.value, 0.45, db, checked_by, allow_sync, fb_logs
                 )
                 if fb_res is not None:
                     if fb_res.get("status") == "ok":
@@ -384,7 +388,7 @@ def lookup_manual(
                     record_lookup_result(
                         db, input_value=req.value, data=None,
                         result_status="Không tìm thấy", note="NOT_FOUND",
-                        checked_by=checked_by, sync_employee=req.sync_employee,
+                        checked_by=checked_by, sync_employee=allow_reg_not_found,
                     )
                     db.commit()
                     return fb_res
@@ -405,7 +409,7 @@ def lookup_manual(
             record_lookup_result(
                 db, input_value=req.value, data=None,
                 result_status="Không tìm thấy", note="NOT_FOUND",
-                checked_by=checked_by, sync_employee=req.sync_employee,
+                checked_by=checked_by, sync_employee=allow_reg_not_found,
             )
             db.commit()
             return {"status": "not_found"}

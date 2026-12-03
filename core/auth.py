@@ -22,7 +22,8 @@ ACCESS_TOKEN_EXPIRE_HOURS = int(os.environ.get("TOKEN_EXPIRE_HOURS", "24"))
 ROLE_ADMIN = "admin"
 ROLE_HR = "hr"
 ROLE_ACCOUNTANT = "accountant"
-VALID_ROLES = {ROLE_ADMIN, ROLE_HR, ROLE_ACCOUNTANT}
+ROLE_RECRUITER = "recruiter"
+VALID_ROLES = {ROLE_ADMIN, ROLE_HR, ROLE_ACCOUNTANT, ROLE_RECRUITER}
 
 security = HTTPBearer(auto_error=False)
 
@@ -67,8 +68,8 @@ def authenticate_user(db: Session, username: str, password: str) -> Optional[Use
 
 
 def ensure_default_admin(db: Session) -> None:
-    """Tạo tài khoản admin mặc định nếu bảng users đang trống."""
-    if db.query(User).count() == 0:
+    """Tạo tài khoản admin và tuyendung mặc định nếu chưa tồn tại."""
+    if not db.query(User).filter(User.username == "admin").first():
         default_pw = os.environ.get("DEFAULT_ADMIN_PASSWORD", "admin123")
         admin = User(
             username="admin",
@@ -78,6 +79,17 @@ def ensure_default_admin(db: Session) -> None:
             is_active=True,
         )
         db.add(admin)
+        db.flush()
+
+    if not db.query(User).filter(User.username == "tuyendung").first():
+        recruiter = User(
+            username="tuyendung",
+            password_hash=hash_password("tuyendung123"),
+            full_name="Nhân viên Tuyển dụng",
+            role=ROLE_RECRUITER,
+            is_active=True,
+        )
+        db.add(recruiter)
         db.flush()
 
 

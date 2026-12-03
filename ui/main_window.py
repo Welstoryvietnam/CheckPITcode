@@ -852,6 +852,8 @@ class MainWindow(QMainWindow):
         self.table.setItem(row, 8, _cell(text, center=True, color=color))
 
         if error_code == "NOT_FOUND":
+            # Chỉ tài khoản admin mới tự động chuyển người chưa có MST sang Chờ đăng ký
+            is_admin = (self._user_info.get("role") == "admin")
             try:
                 from core.database import db_session
                 from core.services import record_lookup_result
@@ -863,7 +865,7 @@ class MainWindow(QMainWindow):
                         result_status="Không tìm thấy",
                         note="NOT_FOUND",
                         checked_by=self._user_info.get("username", "desktop"),
-                        sync_employee=True,
+                        sync_employee=is_admin,
                     )
             except Exception:
                 pass
