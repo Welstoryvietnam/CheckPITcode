@@ -1,0 +1,41 @@
+name: Build Windows EXE
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Build EXE with PyInstaller
+        run: |
+          pyinstaller mst_lookup.spec --noconfirm --clean
+
+      - name: Add 1-Click Installer Script
+        shell: pwsh
+        run: |
+          Copy-Item "Cai_Dat.bat" "dist\MSTLookup\Cai_Dat.bat" -ErrorAction SilentlyContinue
+          Compress-Archive -Path "dist\MSTLookup" -DestinationPath "MSTLookup_Setup_v2.0.zip" -CompressionLevel Optimal
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MSTLookup_Setup_v2.0
+          path: MSTLookup_Setup_v2.0.zip

@@ -1,0 +1,28 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# PyInstaller build artifacts
+build/
+dist/
+
+# Debug / temporary files
+*.log
+debug_*.html
+debug_*.png
+sample_cap.png
+gdt_forms.html
+test_*.html
+
+# Environments & Local Data (Bảo mật dữ liệu nhân sự)
+.env
+.venv
+env/
+venv/
+data/
+*.db
+*.sqlite
+*.sqlite3
+.pytest_cache/
+*.zip

@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hệ thống Quản lý & Tra cứu MST TNCN v3.0, phát triển thang88.tran</title>
+  <link rel="icon" href="/assets/icon.png" type="image/png" />
+  <style>
+    :root {
+      --primary: #1565C0;
+      --primary-hover: #1976D2;
+      --brand-orange: #E65100;
+      --bg: #F4F6F9;
+      --card: #FFFFFF;
+      --border: #E0E0E0;
+      --text: #212121;
+      --muted: #616161;
+      --success: #2E7D32;
+      --danger: #C62828;
+      --warn: #EF6C00;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 14px;
+      font-size: 14px;
+    }
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    /* Header Banner */
+    .header-banner {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 6px solid var(--brand-orange);
+      border-radius: 8px;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .header-left { display: flex; align-items: center; gap: 16px; }
+    .header-logo { height: 44px; object-fit: contain; }
+    .header-title h1 { font-size: 17px; color: var(--primary); font-weight: 700; }
+    .header-title p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .badge-ocr {
+      background: #E8F5E9; color: var(--success); border: 1px solid #A5D6A7;
+      padding: 5px 11px; border-radius: 20px; font-weight: 600; font-size: 12px;
+    }
+    .user-chip {
+      background: #E3F2FD; color: var(--primary); border: 1px solid #90CAF9;
+      padding: 5px 12px; border-radius: 20px; font-weight: 600; font-size: 12.5px;
+    }
+    /* Nav Tabs */
+    .nav-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      background: var(--card);
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .tab-btn {
+      padding: 8px 16px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      font-weight: 600;
+      font-size: 13.5px;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .tab-btn:hover { background: #E3F2FD; color: var(--primary); }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+    }
+    .tab-pane { display: none; flex-direction: column; gap: 12px; }
+    .tab-pane.active { display: flex; }
+    /* Panels & Cards */
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+    .panel-title {
+      font-weight: 700; font-size: 13.5px; color: #424242;
+      margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      border-top: 4px solid var(--primary);
+    }
+    .kpi-card.green { border-top-color: var(--success); }
+    .kpi-card.red { border-top-color: var(--danger); }
+    .kpi-card.orange { border-top-color: var(--brand-orange); }
+    .kpi-label { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+    .kpi-value { font-size: 28px; font-weight: 700; margin-top: 6px; color: var(--text); }
+    .controls-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .control-group { display: flex; align-items: center; gap: 8px; }
+    select, input[type="number"], input[type="text"], input[type="password"] {
+      padding: 6px 10px; border: 1px solid #BDBDBD; border-radius: 5px; font-size: 13.5px;
+    }
+    .divider { width: 1px; height: 24px; background: var(--border); }
+    /* Buttons */
+    button {
+      padding: 7px 14px; border-radius: 6px; border: 1px solid #BDBDBD;
+      background: #F5F5F5; color: var(--text); font-size: 13.5px; font-weight: 500;
+      cursor: pointer; transition: all 0.15s; display: inline-flex; align-items: center; gap: 6px;
+    }
+    button:hover:not(:disabled) { background: #E3F2FD; border-color: var(--primary); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; border-color: #0D47A1; font-weight: 600; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-danger:hover:not(:disabled) { background: #FFEBEE; border-color: var(--danger); color: var(--danger); }
+    /* Table */
+    .table-wrapper {
+      background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+      overflow: auto; max-height: 430px;
+    }
+    table { width: 100%; border-collapse: collapse; min-width: 960px; }
+    thead th {
+      position: sticky; top: 0; background: var(--primary); color: #fff;
+      font-weight: 600; padding: 9px 10px; text-align: left; font-size: 13px; z-index: 2;
+    }
+    tbody td { padding: 8px 10px; border-bottom: 1px solid #EEEEEE; font-size: 13.5px; }
+    tbody tr:nth-child(even) { background: #FAFAFA; }
+    tbody tr:hover { background: #E3F2FD; }
+    tbody tr.selected { background: #BBDEFB !important; }
+    .center { text-align: center; }
+    .status-ok { color: var(--success); font-weight: 600; }
+    .status-err { color: var(--danger); font-weight: 600; }
+    .status-wait { color: #757575; }
+    .badge { padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: 600; display: inline-block; }
+    .badge-active { background: #E8F5E9; color: var(--success); }
+    .badge-closed { background: #FFEBEE; color: var(--danger); }
+    .badge-pending { background: #EEEEEE; color: #616161; }
+    .badge-warn { background: #FFF3E0; color: var(--warn); }
+    /* Progress & Log */
+    .progress-bar-container {
+      width: 100%; background: #E0E0E0; height: 24px; border-radius: 6px;
+      overflow: hidden; position: relative; border: 1px solid #BDBDBD;
+    }
+    .progress-bar-fill {
+      height: 100%; background: linear-gradient(90deg, #1565C0, #1E88E5);
+      width: 0%; transition: width 0.25s;
+    }
+    .progress-bar-text {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      font-weight: 600; font-size: 12.5px; color: #000; text-shadow: 0 0 4px #fff;
+    }
+    .log-box {
+      background: #1E1E1E; color: #D4D4D4; font-family: Consolas, monospace;
+      font-size: 12.5px; padding: 10px 12px; border-radius: 6px;
+      height: 130px; overflow-y: auto; line-height: 1.5;
+    }
+    /* Modals & Login */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.52);
+      display: none; align-items: center; justify-content: center; z-index: 100;
+    }
+    .modal-backdrop.active { display: flex; }
+    .modal {
+      background: #fff; border-radius: 10px; width: 440px; max-width: 95vw;
+      padding: 22px; box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .modal h3 { color: var(--primary); font-size: 16px; }
+    textarea {
+      width: 100%; height: 180px; padding: 10px; font-family: Consolas, monospace;
+      font-size: 14px; border: 1px solid #BDBDBD; border-radius: 6px; resize: vertical;
+    }
+    .captcha-box { border: 2px solid var(--primary); border-radius: 8px; padding: 12px; text-align: center; }
+    .captcha-box img { height: 75px; }
+    .captcha-input { font-family: Consolas, monospace; font-size: 22px !important; font-weight: 700; text-align: center; width: 100%; letter-spacing: 3px; }
+    .form-field { display: flex; flex-direction: column; gap: 4px; }
+    .form-field label { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <!-- Login Overlay -->
+  <div class="modal-backdrop active" id="loginBackdrop">
+    <div class="modal" style="width: 390px;">
+      <div style="text-align:center;">
+        <img src="/assets/logo_banner.png" alt="Welstory Vietnam" style="height:44px; margin-bottom:8px;" />
+        <h3>Đăng nhập Hệ thống MST v3.0</h3>
+        <p style="font-size:12px; color:var(--muted); margin-top:4px;">Quản lý & Đối chiếu Mã số thuế TNCN</p>
+      </div>
+      <div class="form-field">
+        <label>Tên đăng nhập</label>
+        <input type="text" id="loginUser" value="admin" />
+      </div>
+      <div class="form-field">
+        <label>Mật khẩu</label>
+        <input type="password" id="loginPass" value="admin123" onkeydown="if(event.key==='Enter') doLogin()" />
+      </div>
+      <div id="loginErr" style="color:var(--danger); font-size:12.5px; display:none;"></div>
+      <button class="btn-primary" style="justify-content:center;" onclick="doLogin()">🔐 Đăng nhập</button>
+      <p style="font-size:11.5px; color:var(--muted); text-align:center;">Mặc định ban đầu: <b>admin / admin123</b></p>
+    </div>
+  </div>
+
+  <div class="container" id="mainApp" style="display:none;">
+    <!-- Header Banner -->
+    <div class="header-banner">
+      <div class="header-left">
+        <img src="/assets/logo_banner.png" alt="Welstory Vietnam" class="header-logo" />
+        <div class="header-title">
+          <h1>🔍 Hệ thống Quản lý & Tra cứu MST TNCN v3.0, phát triển thang88.tran</h1>
+          <p>Quản lý nhân sự  •  Đối chiếu Cổng Tổng cục Thuế  •  Lịch sử & Cảnh báo tự động</p>
+        </div>
+      </div>
+      <div class="header-right">
+        <div id="ocrStatusBadge" class="badge-ocr">🤖 OCR: Sẵn sàng</div>
+        <div id="userBadge" class="user-chip">👤 --</div>
+        <button onclick="doLogout()" style="padding:5px 10px; font-size:12.5px;">🚪 Đăng xuất</button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="nav-tabs">
+      <button class="tab-btn active" onclick="switchTab('dashboard', this)">📊 Dashboard</button>
+      <button class="tab-btn" onclick="switchTab('lookup', this)">🔍 Tra cứu hàng loạt</button>
+      <button class="tab-btn" onclick="switchTab('employees', this)">👥 Quản lý nhân sự</button>
+      <button class="tab-btn" onclick="switchTab('registration', this)">📝 Đăng ký MST mới (05-ĐK)</button>
+      <button class="tab-btn" onclick="switchTab('history', this)">📜 Lịch sử tra cứu</button>
+      <button class="tab-btn" id="tabAdminBtn" onclick="switchTab('admin', this)">⚙️ Quản trị & Lịch tự động</button>
+    </div>
+
+    <!-- TAB 1: DASHBOARD -->
+    <div class="tab-pane active" id="pane-dashboard">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Tổng số nhân sự theo dõi</div>
+          <div class="kpi-value" id="kpiTotal">0</div>
+        </div>
+        <div class="kpi-card green">
+          <div class="kpi-label">MST đang hoạt động</div>
+          <div class="kpi-value" id="kpiActive" style="color:var(--success);">0</div>
+        </div>
+        <div class="kpi-card red">
+          <div class="kpi-label">MST đã đóng / Ngừng hoạt động</div>
+          <div class="kpi-value" id="kpiInactive" style="color:var(--danger);">0</div>
+        </div>
+        <div class="kpi-card orange">
+          <div class="kpi-label">Chưa kiểm tra / Cảnh báo mới</div>
+          <div class="kpi-value" id="kpiPending" style="color:var(--brand-orange);">0</div>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap:12px;">
+        <div class="panel">
+          <div class="panel-title">
+            <span>🏢 Thống kê theo Phòng ban</span>
+            <button onclick="loadDashboard()" style="padding:4px 10px; font-size:12px;">🔄 Làm mới</button>
+          </div>
+          <div class="table-wrapper" style="max-height:280px;">
+            <table style="min-width:400px;">
+              <thead>
+                <tr>
+                  <th>Phòng ban</th>
+                  <th class="center">Tổng</th>
+                  <th class="center">Hoạt động</th>
+                  <th class="center">Đã đóng</th>
+                  <th class="center">Chờ KT</th>
+                </tr>
+              </thead>
+              <tbody id="deptStatsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">
+            <span>🔔 Cảnh báo biến động trạng thái MST (<span id="unreadAlertCount">0</span> mới)</span>
+            <button onclick="markAlertsRead()" style="padding:4px 10px; font-size:12px;">✅ Đánh dấu đã đọc</button>
+          </div>
+          <div id="alertsList" style="max-height:280px; overflow-y:auto; display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: TRA CỨU HÀNG LOẠT -->
+    <div class="tab-pane" id="pane-lookup">
+      <div class="panel">
+        <div class="panel-title">⚙️ Cấu hình tra cứu</div>
+        <div class="controls-row">
+          <div class="control-group">
+            <label>Chế độ:</label>
+            <select id="modeSelect">
+              <option value="cccd">Thông tin NNT TNCN (mstcn.jsp - Cá nhân)</option>
+              <option value="mst">Thông tin NNT (mstdn.jsp - Chung / HKD / DN)</option>
+            </select>
+          </div>
+          <div class="divider"></div>
+          <div class="control-group">
+            <input type="checkbox" id="chkOcr" checked />
+            <label for="chkOcr"><b>🤖 Tự động giải CAPTCHA (OCR)</b></label>
+          </div>
+          <div class="control-group">
+            <label>Ngưỡng (%):</label>
+            <input type="number" id="ocrThreshold" value="50" min="10" max="100" step="5" style="width:70px;" />
+          </div>
+          <div class="divider"></div>
+          <div class="control-group">
+            <label>Delay (giây):</label>
+            <input type="number" id="delayMin" value="1.5" min="0.5" max="30" step="0.5" style="width:65px;" />
+            <span>–</span>
+            <input type="number" id="delayMax" value="3.5" min="0.5" max="60" step="0.5" style="width:65px;" />
+          </div>
+          <div class="divider"></div>
+          <div class="control-group">
+            <input type="checkbox" id="chkSyncEmp" checked />
+            <label for="chkSyncEmp">Lưu tự động vào Danh sách nhân sự</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="controls-row">
+          <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleFileUpload(event)" />
+          <button onclick="document.getElementById('fileInput').click()" id="btnImport">📂 Nhập Excel / CSV</button>
+          <button onclick="openManualModal()" id="btnManual">✏️ Nhập thủ công</button>
+          <button onclick="deleteSelectedRows()" class="btn-danger" id="btnDeleteSelected">🗑️ Xóa dòng đã chọn</button>
+          <div style="flex:1"></div>
+          <span id="lblCount" style="font-weight:700; color:var(--primary); font-size:15px;">0 mã</span>
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <table id="resultTable">
+          <thead>
+            <tr>
+              <th style="width:42px; text-align:center;"><input type="checkbox" id="chkAll" onchange="toggleSelectAll(this)" /></th>
+              <th style="width:52px; text-align:center;">STT</th>
+              <th style="width:155px;">CMND/CCCD / MST</th>
+              <th style="width:125px;">Mã số thuế</th>
+              <th style="width:210px;">Họ tên</th>
+              <th style="width:200px;">Cơ quan thuế</th>
+              <th style="width:130px;">Số CMND (KQ)</th>
+              <th style="width:155px; text-align:center;">Ngày cập nhật gần nhất</th>
+              <th style="width:200px;">Trạng thái hoạt động</th>
+              <th style="width:125px; text-align:center;">Kết quả</th>
+              <th>Ghi chú</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="progress-bar-container">
+        <div class="progress-bar-fill" id="progressFill"></div>
+        <div class="progress-bar-text" id="progressText">Sẵn sàng 0%</div>
+      </div>
+
+      <div class="panel" style="padding:10px 16px;">
+        <div class="controls-row">
+          <button class="btn-primary" id="btnStart" onclick="startLookup()">▶ Bắt đầu tra cứu</button>
+          <button id="btnPause" onclick="togglePause()" disabled>⏸ Tạm dừng</button>
+          <button id="btnStop" onclick="stopLookup()" disabled>⏹ Dừng</button>
+          <div style="flex:1"></div>
+          <button id="btnExportExcel" onclick="exportFile('excel')" disabled>📊 Xuất Excel (.xlsx)</button>
+          <button id="btnExportCsv" onclick="exportFile('csv')" disabled>📄 Xuất CSV (.csv)</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">📋 Nhật ký hoạt động</div>
+        <div class="log-box" id="logBox"></div>
+      </div>
+    </div>
+
+    <!-- TAB 3: QUẢN LÝ NHÂN SỰ -->
+    <div class="tab-pane" id="pane-employees">
+      <div class="panel">
+        <div class="controls-row">
+          <input type="text" id="empSearch" placeholder="🔍 Tìm CCCD, MST, Họ tên, Mã NV..." style="width:240px;" onkeyup="if(event.key==='Enter') loadEmployees()" />
+          <select id="empStatusFilter" onchange="loadEmployees()">
+            <option value="">-- Tất cả trạng thái --</option>
+            <option value="active">Đang hoạt động</option>
+            <option value="inactive">Đã đóng / Ngừng hoạt động</option>
+            <option value="pending">Chưa kiểm tra</option>
+          </select>
+          <button onclick="loadEmployees()">🔍 Lọc</button>
+          <div style="flex:1"></div>
+          <input type="file" id="empFileInput" accept=".xlsx,.xls,.csv" style="display:none" onchange="importEmployeesFile(event)" />
+          <button class="hr-only" onclick="openAddEmpModal()">➕ Thêm nhân sự</button>
+          <button class="hr-only" onclick="document.getElementById('empFileInput').click()">📂 Import Nhân sự (Excel/CSV)</button>
+          <button class="btn-primary hr-only" onclick="recheckEmployees()">🔄 Đối chiếu MST ngay</button>
+          <button onclick="exportEmployees('excel')">📊 Xuất Excel</button>
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:90px;">Mã NV</th>
+              <th style="width:200px;">Họ tên</th>
+              <th style="width:140px;">Số CCCD</th>
+              <th style="width:130px;">Mã số thuế</th>
+              <th style="width:140px;">Phòng ban</th>
+              <th style="width:190px;">Cơ quan thuế</th>
+              <th style="width:190px;">Trạng thái MST</th>
+              <th style="width:140px;">Kiểm tra lúc</th>
+              <th style="width:80px; text-align:center;">Xóa</th>
+            </tr>
+          </thead>
+          <tbody id="empTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 3.5: ĐĂNG KÝ MST MỚI (MẪU 05-ĐK-TH-TCT) -->
+    <div class="tab-pane" id="pane-registration">
+      <div class="panel">
+        <div class="panel-title">🏢 Thông tin Doanh nghiệp chi trả thu nhập (dùng để kết xuất XML 05-ĐK-TH-TCT)</div>
+        <div class="controls-row">
+          <input type="text" id="compMst" placeholder="MST Doanh nghiệp (VD: 0101234567)" style="width:220px;" onchange="saveCompanyInfo()" />
+          <input type="text" id="compName" placeholder="Tên công ty (VD: Công ty TNHH Welstory Việt Nam)" style="width:320px;" onchange="saveCompanyInfo()" />
+          <input type="text" id="compTaxOffice" placeholder="Cơ quan thuế quản lý" style="width:240px;" onchange="saveCompanyInfo()" />
+          <label><input type="checkbox" id="regShowAll" onchange="loadRegistrations()" /> Hiện tất cả nhân sự</label>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="controls-row">
+          <button class="hr-only" onclick="exportRegFile('htkk')">📊 Xuất Excel chuẩn HTKK</button>
+          <button class="btn-primary hr-only" onclick="exportRegFile('xml')">📄 Xuất XML (05-ĐK-TH-TCT)</button>
+          <button class="hr-only" onclick="markRegSubmitted()">✅ Đánh dấu Đã nộp hồ sơ</button>
+          <button onclick="recheckPendingReg()">🔄 Kiểm tra lại MST đã cấp</button>
+          <div style="flex:1"></div>
+          <button type="button" onclick="openDesktopPortal()" style="background:#1565C0; color:#fff; border-color:#0D47A1; font-weight:600;">🖥️ Mở Cửa sổ Nộp 05-ĐK (Tự động điền)</button>
+          <a href="https://dichvucong.gov.vn/" target="_blank" rel="noopener" style="text-decoration:none;">
+            <button type="button" style="background:#FFF3E0; border-color:#E65100; color:#E65100; font-weight:600;">🌐 Mở trên Chrome/Edge</button>
+          </a>
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:42px; text-align:center;"><input type="checkbox" id="regChkAll" onchange="toggleRegSelectAll(this)" /></th>
+              <th style="width:180px;">Họ tên</th>
+              <th style="width:130px;">Số CCCD</th>
+              <th style="width:105px;">Ngày sinh</th>
+              <th style="width:75px;">Giới tính</th>
+              <th style="width:105px;">Ngày cấp CCCD</th>
+              <th style="width:150px;">Nơi cấp</th>
+              <th style="width:200px;">Địa chỉ</th>
+              <th style="width:140px;">Trạng thái ĐK</th>
+              <th style="width:80px; text-align:center;">Sửa</th>
+            </tr>
+          </thead>
+          <tbody id="regTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 4: LỊCH SỬ TRA CỨU -->
+    <div class="tab-pane" id="pane-history">
+      <div class="panel">
+        <div class="controls-row">
+          <input type="text" id="histSearch" placeholder="🔍 Tìm CCCD, MST, Họ tên..." style="width:260px;" onkeyup="if(event.key==='Enter') loadHistory()" />
+          <button onclick="loadHistory()">🔍 Tìm kiếm</button>
+          <button onclick="loadHistory()">🔄 Tải lại</button>
+        </div>
+      </div>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:145px;">Thời gian</th>
+              <th style="width:135px;">CCCD / MST vào</th>
+              <th style="width:120px;">Mã số thuế</th>
+              <th style="width:190px;">Họ tên</th>
+              <th style="width:210px;">Trạng thái MST</th>
+              <th style="width:115px; text-align:center;">Biến động</th>
+              <th style="width:110px; text-align:center;">Kết quả</th>
+              <th style="width:100px;">Người tra</th>
+            </tr>
+          </thead>
+          <tbody id="histTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 5: QUẢN TRỊ & LỊCH TỰ ĐỘNG -->
+    <div class="tab-pane" id="pane-admin">
+      <div class="panel">
+        <div class="panel-title">⏰ Cấu hình Tự động kiểm tra định kỳ (Scheduler)</div>
+        <div class="controls-row">
+          <label><input type="checkbox" id="schedEnabled" /> <b>Bật tự động quét định kỳ</b></label>
+          <div class="divider"></div>
+          <label>Chu kỳ lặp lại (giờ):</label>
+          <input type="number" id="schedInterval" value="24" min="1" max="720" style="width:80px;" />
+          <button class="btn-primary admin-only" onclick="saveScheduler()">💾 Lưu cấu hình</button>
+          <button class="hr-only" onclick="runSchedulerNow()">▶ Chạy quét ngay</button>
+        </div>
+        <p id="schedInfo" style="margin-top:10px; font-size:12.5px; color:var(--muted);"></p>
+      </div>
+
+      <div class="panel admin-only-block">
+        <div class="panel-title">
+          <span>🛡️ Quản lý Tài khoản & Phân quyền</span>
+          <button class="btn-primary" onclick="openAddUserModal()" style="padding:5px 12px; font-size:12.5px;">➕ Tạo tài khoản</button>
+        </div>
+        <div class="table-wrapper" style="max-height:300px;">
+          <table style="min-width:650px;">
+            <thead>
+              <tr>
+                <th>Tên đăng nhập</th>
+                <th>Họ tên</th>
+                <th>Vai trò</th>
+                <th>Trạng thái</th>
+                <th>Ngày tạo</th>
+                <th class="center">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="usersTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Nhập thủ công -->
+  <div class="modal-backdrop" id="manualModal">
+    <div class="modal">
+      <h3>✏️ Nhập thủ công CMND/CCCD hoặc MST</h3>
+      <textarea id="manualTextarea" placeholder="024088015055&#10;030085008480&#10;..."></textarea>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button onclick="closeModal('manualModal')">Hủy</button>
+        <button class="btn-primary" onclick="confirmManualInput()">Thêm vào danh sách</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal CAPTCHA -->
+  <div class="modal-backdrop" id="captchaModal">
+    <div class="modal">
+      <h3>🔐 Xác nhận mã CAPTCHA</h3>
+      <p id="captchaItemInfo" style="text-align:center; font-size:14px;"></p>
+      <div id="captchaOcrBadge" style="text-align:center;"></div>
+      <div class="captcha-box"><img id="captchaImg" src="" alt="CAPTCHA" /></div>
+      <input type="text" id="captchaInput" class="captcha-input" maxlength="10" onkeydown="if(event.key==='Enter') submitCaptchaModal(false)" />
+      <div style="display:flex; gap:8px;">
+        <button class="btn-primary" style="flex:1; justify-content:center;" onclick="submitCaptchaModal(false)">✅ Xác nhận</button>
+        <button style="flex:1; justify-content:center;" onclick="submitCaptchaModal(true)">⏭ Bỏ qua</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Thêm Nhân sự -->
+  <div class="modal-backdrop" id="empModal">
+    <div class="modal">
+      <h3>➕ Thêm / Cập nhật Nhân sự</h3>
+      <div class="form-field"><label>Mã nhân viên</label><input type="text" id="empCode" /></div>
+      <div class="form-field"><label>Họ và tên</label><input type="text" id="empName" /></div>
+      <div class="form-field"><label>Số CCCD / CMND *</label><input type="text" id="empCccd" /></div>
+      <div class="form-field"><label>Phòng ban</label><input type="text" id="empDept" /></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button onclick="closeModal('empModal')">Hủy</button>
+        <button class="btn-primary" onclick="saveEmployee()">Lưu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Sửa Hồ sơ Đăng ký MST (05-ĐK-TH-TCT) -->
+  <div class="modal-backdrop" id="regModal">
+    <div class="modal" style="width:500px;">
+      <h3>📝 Cập nhật Hồ sơ Đăng ký MST (05-ĐK-TH-TCT)</h3>
+      <input type="hidden" id="regEmpId" />
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <div class="form-field"><label>Họ và tên</label><input type="text" id="regFullName" /></div>
+        <div class="form-field"><label>Ngày sinh (dd/mm/yyyy)</label><input type="text" id="regDob" placeholder="15/08/1995" /></div>
+        <div class="form-field">
+          <label>Giới tính</label>
+          <select id="regGender"><option value="">-- Chọn --</option><option value="Nam">Nam</option><option value="Nữ">Nữ</option></select>
+        </div>
+        <div class="form-field"><label>Quốc tịch</label><input type="text" id="regNat" value="Việt Nam" /></div>
+        <div class="form-field"><label>Ngày cấp CCCD</label><input type="text" id="regIdDate" placeholder="10/05/2021" /></div>
+        <div class="form-field"><label>Nơi cấp CCCD</label><input type="text" id="regIdPlace" placeholder="Cục CS QLHC về TTXH" /></div>
+      </div>
+      <div class="form-field"><label>Địa chỉ thường trú / hiện tại</label><input type="text" id="regAddress" /></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button onclick="closeModal('regModal')">Hủy</button>
+        <button class="btn-primary" onclick="saveRegProfile()">💾 Lưu hồ sơ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Thêm User -->
+  <div class="modal-backdrop" id="userModal">
+    <div class="modal">
+      <h3>➕ Tạo Tài khoản Người dùng</h3>
+      <div class="form-field"><label>Tên đăng nhập *</label><input type="text" id="uName" /></div>
+      <div class="form-field"><label>Mật khẩu *</label><input type="password" id="uPass" /></div>
+      <div class="form-field"><label>Họ tên</label><input type="text" id="uFull" /></div>
+      <div class="form-field">
+        <label>Vai trò</label>
+        <select id="uRole">
+          <option value="hr">Nhân sự (HR)</option>
+          <option value="accountant">Kế toán (Accountant)</option>
+          <option value="admin">Quản trị (Admin)</option>
+        </select>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button onclick="closeModal('userModal')">Hủy</button>
+        <button class="btn-primary" onclick="saveUser()">Tạo tài khoản</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SESSION_ID = "sess_" + Math.random().toString(36).substring(2, 12);
+    let authToken = localStorage.getItem("mst_token") || "";
+    let currentUser = null;
+    let rowsData = [];
+    let isRunning = false, isPaused = false, shouldStop = false;
+    let captchaResolver = null;
+
+    function authHeaders(extra = {}) {
+      const h = { ...extra };
+      if (authToken) h["Authorization"] = "Bearer " + authToken;
+      return h;
+    }
+
+    async function apiFetch(url, options = {}) {
+      options.headers = authHeaders(options.headers || {});
+      const resp = await fetch(url, options);
+      if (resp.status === 401) {
+        doLogout();
+        throw new Error("Phiên đăng nhập hết hạn");
+      }
+      return resp;
+    }
+
+    async function doLogin() {
+      const username = document.getElementById("loginUser").value.trim();
+      const password = document.getElementById("loginPass").value;
+      const errEl = document.getElementById("loginErr");
+      errEl.style.display = "none";
+      try {
+        const resp = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, password })
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || "Đăng nhập thất bại");
+        authToken = data.access_token;
+        localStorage.setItem("mst_token", authToken);
+        currentUser = data.user;
+        onAuthenticated();
+      } catch (e) {
+        errEl.textContent = e.message;
+        errEl.style.display = "block";
+      }
+    }
+
+    function doLogout() {
+      authToken = "";
+      currentUser = null;
+      localStorage.removeItem("mst_token");
+      document.getElementById("mainApp").style.display = "none";
+      document.getElementById("loginBackdrop").classList.add("active");
+    }
+
+    function onAuthenticated() {
+      document.getElementById("loginBackdrop").classList.remove("active");
+      document.getElementById("mainApp").style.display = "flex";
+      const roleLabels = { admin: "Admin", hr: "Nhân sự", accountant: "Kế toán" };
+      document.getElementById("userBadge").textContent = `👤 ${currentUser.full_name || currentUser.username} (${roleLabels[currentUser.role] || currentUser.role})`;
+
+      const isAdmin = currentUser.role === "admin";
+      const isHrOrAdmin = isAdmin || currentUser.role === "hr";
+      document.querySelectorAll(".admin-only, .admin-only-block").forEach(el => el.style.display = isAdmin ? "" : "none");
+      document.querySelectorAll(".hr-only").forEach(el => el.style.display = isHrOrAdmin ? "" : "none");
+      loadDashboard();
+    }
+
+    (async function initSession() {
+      if (authToken) {
+        try {
+          const r = await fetch("/api/auth/me", { headers: authHeaders() });
+          if (r.ok) {
+            currentUser = await r.json();
+            onAuthenticated();
+          } else {
+            doLogout();
+          }
+        } catch { doLogout(); }
+      }
+    })();
+
+    function switchTab(name, btn) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("pane-" + name).classList.add("active");
+      if (name === "dashboard") loadDashboard();
+      if (name === "employees") loadEmployees();
+      if (name === "registration") loadRegistrations();
+      if (name === "history") loadHistory();
+      if (name === "admin") { loadScheduler(); if (currentUser?.role === "admin") loadUsers(); }
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.remove("active"); }
+
+    // ── Dashboard ──
+    async function loadDashboard() {
+      try {
+        const resp = await apiFetch("/api/dashboard/stats");
+        const s = await resp.json();
+        document.getElementById("kpiTotal").textContent = s.total_employees;
+        document.getElementById("kpiActive").textContent = s.active_count;
+        document.getElementById("kpiInactive").textContent = s.inactive_count;
+        document.getElementById("kpiPending").textContent = `${s.pending_count} / ${s.unread_alerts} 🔔`;
+        document.getElementById("unreadAlertCount").textContent = s.unread_alerts;
+
+        const dBody = document.getElementById("deptStatsBody");
+        dBody.innerHTML = s.departments.map(d => `
+          <tr>
+            <td><b>${d.department}</b></td>
+            <td class="center">${d.total}</td>
+            <td class="center status-ok">${d.active}</td>
+            <td class="center status-err">${d.inactive}</td>
+            <td class="center">${d.pending}</td>
+          </tr>`).join("") || `<tr><td colspan="5" class="center" style="color:var(--muted);">Chưa có dữ liệu nhân sự</td></tr>`;
+
+        const aList = document.getElementById("alertsList");
+        aList.innerHTML = s.recent_alerts.map(a => `
+          <div style="padding:10px; border-radius:6px; border:1px solid ${a.is_read ? '#E0E0E0' : '#FFB74D'}; background:${a.is_read ? '#FAFAFA' : '#FFF8E1'};">
+            <div style="font-size:12px; color:var(--muted);">${a.created_at} ${a.is_read ? "" : "<b style='color:#E65100'>• MỚI</b>"}</div>
+            <div style="margin-top:3px;">${a.message}</div>
+          </div>`).join("") || `<div style="color:var(--muted); text-align:center; padding:20px;">Chưa có cảnh báo biến động nào.</div>`;
+      } catch (e) { console.error(e); }
+    }
+
+    async function markAlertsRead() {
+      await apiFetch("/api/alerts/read-all", { method: "POST" });
+      loadDashboard();
+    }
+
+    // ── Employees ──
+    let currentEmployeesCache = [];
+    async function loadEmployees() {
+      const q = document.getElementById("empSearch").value.trim();
+      const st = document.getElementById("empStatusFilter").value;
+      const resp = await apiFetch(`/api/employees?q=${encodeURIComponent(q)}&status_filter=${encodeURIComponent(st)}`);
+      const rows = await resp.json();
+      currentEmployeesCache = rows;
+      const body = document.getElementById("empTableBody");
+      const canEdit = currentUser && (currentUser.role === "admin" || currentUser.role === "hr");
+      body.innerHTML = rows.map(r => {
+        const stLower = (r.tax_status || "").toLowerCase();
+        let badgeCls = "badge-pending";
+        if (stLower.includes("đang hoạt động")) badgeCls = "badge-active";
+        else if (r.tax_status && r.tax_status !== "Chưa kiểm tra") badgeCls = "badge-closed";
+        return `<tr>
+          <td>${r.employee_code || ""}</td>
+          <td><b>${r.full_name || ""}</b></td>
+          <td>${r.cccd}</td>
+          <td>${r.mst || ""}</td>
+          <td>${r.department || ""}</td>
+          <td>${r.tax_authority || ""}</td>
+          <td><span class="badge ${badgeCls}">${r.tax_status}</span></td>
+          <td>${r.last_checked_at || ""}</td>
+          <td class="center">${canEdit ? `<button class="btn-danger" style="padding:3px 8px;" onclick="deleteEmployee(${r.id})">🗑️</button>` : ""}</td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="9" class="center" style="color:var(--muted);">Không có dữ liệu</td></tr>`;
+    }
+
+    function openAddEmpModal() {
+      ["empCode", "empName", "empCccd", "empDept"].forEach(id => document.getElementById(id).value = "");
+      document.getElementById("empModal").classList.add("active");
+    }
+
+    async function saveEmployee() {
+      const payload = {
+        employee_code: document.getElementById("empCode").value.trim(),
+        full_name: document.getElementById("empName").value.trim(),
+        cccd: document.getElementById("empCccd").value.trim(),
+        department: document.getElementById("empDept").value.trim(),
+      };
+      const resp = await apiFetch("/api/employees", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
+      });
+      if (!resp.ok) { const d = await resp.json(); alert(d.detail || "Lỗi"); return; }
+      closeModal("empModal");
+      loadEmployees();
+    }
+
+    async function importEmployeesFile(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const fd = new FormData();
+      fd.append("file", file);
+      const resp = await apiFetch("/api/employees/import", { method: "POST", body: fd });
+      const data = await resp.json();
+      e.target.value = "";
+      if (!resp.ok) { alert(data.detail || "Lỗi import"); return; }
+      alert(`Đã nhập: ${data.added} mới, cập nhật ${data.updated} nhân sự.`);
+      loadEmployees();
+    }
+
+    async function deleteEmployee(id) {
+      if (!confirm("Xóa nhân sự này khỏi danh sách?")) return;
+      await apiFetch(`/api/employees/${id}`, { method: "DELETE" });
+      loadEmployees();
+    }
+
+    function recheckEmployees() {
+      if (!currentEmployeesCache.length) { alert("Danh sách đang trống!"); return; }
+      const ccmds = currentEmployeesCache.map(r => r.cccd);
+      rowsData = [];
+      addItems(ccmds);
+      document.querySelectorAll(".tab-btn")[1].click();
+      addLog(`🔄 Đã nạp ${ccmds.length} nhân sự sang hàng chờ đối chiếu.`);
+    }
+
+    async function exportEmployees(format) {
+      const q = document.getElementById("empSearch").value.trim();
+      const st = document.getElementById("empStatusFilter").value;
+      const resp = await apiFetch(`/api/employees/export?q=${encodeURIComponent(q)}&status_filter=${encodeURIComponent(st)}&format=${format}`);
+      const blob = await resp.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = format === "excel" ? "Danh_sach_MST_nhan_su.xlsx" : "Danh_sach_MST_nhan_su.csv";
+      a.click(); URL.revokeObjectURL(url);
+    }
+
+    // ── Registration (05-ĐK-TH-TCT) ──
+    let regRowsCache = [];
+    function loadCompanyInfo() {
+      try {
+        const info = JSON.parse(localStorage.getItem("mst_company_info") || "{}");
+        document.getElementById("compMst").value = info.company_mst || "";
+        document.getElementById("compName").value = info.company_name || "";
+        document.getElementById("compTaxOffice").value = info.tax_office || "";
+      } catch {}
+    }
+    function saveCompanyInfo() {
+      localStorage.setItem("mst_company_info", JSON.stringify({
+        company_mst: document.getElementById("compMst").value.trim(),
+        company_name: document.getElementById("compName").value.trim(),
+        tax_office: document.getElementById("compTaxOffice").value.trim(),
+      }));
+    }
+
+    async function loadRegistrations() {
+      loadCompanyInfo();
+      const showAll = document.getElementById("regShowAll").checked;
+      const resp = await apiFetch(`/api/registration/pending?include_all=${showAll}`);
+      regRowsCache = await resp.json();
+      const body = document.getElementById("regTableBody");
+      const canEdit = currentUser && (currentUser.role === "admin" || currentUser.role === "hr");
+      body.innerHTML = regRowsCache.map(r => {
+        let bCls = "badge-warn";
+        if (r.reg_status === "Đã nộp hồ sơ ĐK") bCls = "badge-pending";
+        else if (r.reg_status === "Đã cấp MST") bCls = "badge-active";
+        return `<tr>
+          <td class="center"><input type="checkbox" class="reg-chk" value="${r.id}" /></td>
+          <td><b>${r.full_name || ""}</b></td>
+          <td>${r.cccd}</td>
+          <td>${r.date_of_birth || ""}</td>
+          <td>${r.gender || ""}</td>
+          <td>${r.id_issue_date || ""}</td>
+          <td>${r.id_issue_place || ""}</td>
+          <td>${r.address || ""}</td>
+          <td><span class="badge ${bCls}">${r.reg_status || "Chưa phân loại"}</span></td>
+          <td class="center">${canEdit ? `<button style="padding:3px 8px;" onclick="openRegModal(${r.id})">✏️</button>` : ""}</td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="10" class="center" style="color:var(--muted);">Không có nhân sự nào chờ đăng ký MST mới.</td></tr>`;
+    }
+
+    function toggleRegSelectAll(chk) {
+      document.querySelectorAll(".reg-chk").forEach(c => c.checked = chk.checked);
+    }
+
+    function getSelectedRegIds() {
+      return Array.from(document.querySelectorAll(".reg-chk:checked")).map(c => parseInt(c.value, 10));
+    }
+
+    function openRegModal(empId) {
+      const r = regRowsCache.find(x => x.id === empId);
+      if (!r) return;
+      document.getElementById("regEmpId").value = r.id;
+      document.getElementById("regFullName").value = r.full_name || "";
+      document.getElementById("regDob").value = r.date_of_birth || "";
+      document.getElementById("regGender").value = r.gender || "";
+      document.getElementById("regNat").value = r.nationality || "Việt Nam";
+      document.getElementById("regIdDate").value = r.id_issue_date || "";
+      document.getElementById("regIdPlace").value = r.id_issue_place || "";
+      document.getElementById("regAddress").value = r.address || "";
+      document.getElementById("regModal").classList.add("active");
+    }
+
+    async function saveRegProfile() {
+      const empId = document.getElementById("regEmpId").value;
+      const payload = {
+        full_name: document.getElementById("regFullName").value.trim(),
+        date_of_birth: document.getElementById("regDob").value.trim(),
+        gender: document.getElementById("regGender").value,
+        nationality: document.getElementById("regNat").value.trim(),
+        id_issue_date: document.getElementById("regIdDate").value.trim(),
+        id_issue_place: document.getElementById("regIdPlace").value.trim(),
+        address: document.getElementById("regAddress").value.trim(),
+      };
+      const resp = await apiFetch(`/api/employees/${empId}/registration`, {
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
+      });
+      if (!resp.ok) { alert("Lỗi lưu hồ sơ"); return; }
+      closeModal("regModal");
+      loadRegistrations();
+    }
+
+    async function exportRegFile(type) {
+      const ids = getSelectedRegIds();
+      if (!ids.length) { alert("Vui lòng tích chọn ít nhất 1 nhân sự để kết xuất!"); return; }
+      saveCompanyInfo();
+      const url = type === "htkk" ? "/api/registration/export-htkk" : "/api/registration/export-xml";
+      const resp = await apiFetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          employee_ids: ids,
+          company_mst: document.getElementById("compMst").value.trim(),
+          company_name: document.getElementById("compName").value.trim(),
+          tax_office: document.getElementById("compTaxOffice").value.trim(),
+        })
+      });
+      if (!resp.ok) { const d = await resp.json(); alert(d.detail || "Lỗi xuất file"); return; }
+      const blob = await resp.blob();
+      const dlUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = dlUrl;
+      a.download = type === "htkk" ? "Bang_ke_05_DK_TH_TCT_HTKK.xlsx" : "05_DK_TH_TCT_DVC_Thue.xml";
+      a.click(); URL.revokeObjectURL(dlUrl);
+    }
+
+    async function markRegSubmitted() {
+      const ids = getSelectedRegIds();
+      if (!ids.length) { alert("Vui lòng tích chọn ít nhất 1 nhân sự!"); return; }
+      const resp = await apiFetch("/api/registration/mark-submitted", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ employee_ids: ids })
+      });
+      if (resp.ok) { alert("Đã chuyển trạng thái sang 'Đã nộp hồ sơ ĐK'!"); loadRegistrations(); }
+    }
+
+    function recheckPendingReg() {
+      const ids = new Set(getSelectedRegIds());
+      const targets = ids.size ? regRowsCache.filter(r => ids.has(r.id)) : regRowsCache;
+      if (!targets.length) { alert("Không có nhân sự nào để kiểm tra!"); return; }
+      rowsData = [];
+      addItems(targets.map(r => r.cccd));
+      document.querySelectorAll(".tab-btn")[1].click();
+      addLog(`🔄 Đã nạp ${targets.length} nhân sự chờ cấp MST sang hàng chờ kiểm tra.`);
+    }
+
+    async function openDesktopPortal() {
+      try {
+        const resp = await apiFetch("/api/registration/open-portal", { method: "POST" });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || "Không thể mở cửa sổ");
+        alert(data.message || "Đã mở cửa sổ Cổng Dịch vụ công!");
+      } catch (e) {
+        alert("Lỗi: " + e.message);
+      }
+    }
+
+    // ── History ──
+    async function loadHistory() {
+      const q = document.getElementById("histSearch").value.trim();
+      const resp = await apiFetch(`/api/history?q=${encodeURIComponent(q)}`);
+      const rows = await resp.json();
+      document.getElementById("histTableBody").innerHTML = rows.map(h => `
+        <tr>
+          <td>${h.checked_at}</td>
+          <td><b>${h.input_value}</b></td>
+          <td>${h.mst || ""}</td>
+          <td>${h.name || ""}</td>
+          <td>${h.status || ""}</td>
+          <td class="center">${h.is_status_changed ? "<span class='badge badge-warn'>⚠️ Thay đổi</span>" : "-"}</td>
+          <td class="center">${h.result_status}</td>
+          <td>${h.checked_by}</td>
+        </tr>`).join("") || `<tr><td colspan="8" class="center" style="color:var(--muted);">Chưa có lịch sử</td></tr>`;
+    }
+
+    // ── Admin & Scheduler ──
+    async function loadScheduler() {
+      const resp = await apiFetch("/api/scheduler");
+      const cfg = await resp.json();
+      document.getElementById("schedEnabled").checked = cfg.enabled;
+      document.getElementById("schedInterval").value = cfg.interval_hours;
+      document.getElementById("schedInfo").textContent =
+        cfg.last_run_at ? `Lần chạy gần nhất: ${cfg.last_run_at} — ${cfg.last_summary}` : "Chưa có lần chạy tự động nào.";
+    }
+
+    async function saveScheduler() {
+      const payload = {
+        enabled: document.getElementById("schedEnabled").checked,
+        interval_hours: parseInt(document.getElementById("schedInterval").value || "24", 10),
+        run_hour: 2,
+      };
+      const resp = await apiFetch("/api/scheduler", {
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
+      });
+      if (resp.ok) alert("Đã lưu cấu hình lịch kiểm tra tự động!");
+    }
+
+    async function runSchedulerNow() {
+      document.getElementById("schedInfo").textContent = "⏳ Đang quét kiểm tra toàn bộ nhân sự...";
+      const resp = await apiFetch("/api/scheduler/run-now", { method: "POST" });
+      const res = await resp.json();
+      alert(res.summary || res.message || "Hoàn tất");
+      loadScheduler();
+    }
+
+    async function loadUsers() {
+      const resp = await apiFetch("/api/users");
+      if (!resp.ok) return;
+      const users = await resp.json();
+      document.getElementById("usersTableBody").innerHTML = users.map(u => `
+        <tr>
+          <td><b>${u.username}</b></td>
+          <td>${u.full_name}</td>
+          <td>${u.role}</td>
+          <td>${u.is_active ? "<span class='badge badge-active'>Hoạt động</span>" : "<span class='badge badge-closed'>Đã khóa</span>"}</td>
+          <td>${u.created_at}</td>
+          <td class="center">
+            <button style="padding:3px 8px;" onclick="toggleUserActive(${u.id}, ${!u.is_active})">${u.is_active ? "🔒 Khóa" : "🔓 Mở"}</button>
+            <button class="btn-danger" style="padding:3px 8px;" onclick="deleteUser(${u.id})">🗑️</button>
+          </td>
+        </tr>`).join("");
+    }
+
+    function openAddUserModal() {
+      ["uName", "uPass", "uFull"].forEach(id => document.getElementById(id).value = "");
+      document.getElementById("userModal").classList.add("active");
+    }
+
+    async function saveUser() {
+      const payload = {
+        username: document.getElementById("uName").value.trim(),
+        password: document.getElementById("uPass").value,
+        full_name: document.getElementById("uFull").value.trim(),
+        role: document.getElementById("uRole").value,
+      };
+      const resp = await apiFetch("/api/users", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
+      });
+      if (!resp.ok) { const d = await resp.json(); alert(d.detail || "Lỗi"); return; }
+      closeModal("userModal");
+      loadUsers();
+    }
+
+    async function toggleUserActive(id, active) {
+      const resp = await apiFetch(`/api/users/${id}`, {
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ is_active: active })
+      });
+      if (!resp.ok) { const d = await resp.json(); alert(d.detail || "Lỗi"); }
+      loadUsers();
+    }
+
+    async function deleteUser(id) {
+      if (!confirm("Xóa tài khoản này?")) return;
+      const resp = await apiFetch(`/api/users/${id}`, { method: "DELETE" });
+      if (!resp.ok) { const d = await resp.json(); alert(d.detail || "Lỗi"); }
+      loadUsers();
+    }
+
+    // ── Bulk Lookup (v2 -> v3) ──
+    function addLog(msg) {
+      const box = document.getElementById("logBox");
+      const now = new Date().toTimeString().split(" ")[0];
+      const line = document.createElement("div");
+      line.textContent = `[${now}] ${msg}`;
+      box.appendChild(line);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById("tableBody");
+      tbody.innerHTML = "";
+      rowsData.forEach((r, idx) => {
+        r.stt = idx + 1;
+        const tr = document.createElement("tr");
+        if (r.selected) tr.classList.add("selected");
+        tr.onclick = (e) => { if (e.target.tagName !== "INPUT") { r.selected = !r.selected; renderTable(); } };
+        let statusClass = "status-wait";
+        if (r.result_status === "Thành công") statusClass = "status-ok";
+        else if (r.result_status && r.result_status !== "Chờ") statusClass = "status-err";
+
+        tr.innerHTML = `
+          <td class="center"><input type="checkbox" ${r.selected ? "checked" : ""} onchange="rowsData[${idx}].selected=this.checked; renderTable();" /></td>
+          <td class="center">${r.stt}</td>
+          <td><b>${r.input_value}</b></td>
+          <td>${r.mst || ""}</td>
+          <td>${r.name || ""}</td>
+          <td>${r.tax_authority || ""}</td>
+          <td>${r.cccd || ""}</td>
+          <td class="center">${r.last_updated || r.issue_date || ""}</td>
+          <td>${r.status || ""}</td>
+          <td class="center ${statusClass}">${r.result_status === "Thành công" ? "✅ Thành công" : (r.result_status === "Chờ" ? "⏳ Chờ" : r.result_status)}</td>
+          <td>${r.note || ""}</td>`;
+        tbody.appendChild(tr);
+      });
+      document.getElementById("lblCount").textContent = `${rowsData.length} mã`;
+      document.getElementById("btnExportExcel").disabled = !rowsData.length || isRunning;
+      document.getElementById("btnExportCsv").disabled = !rowsData.length || isRunning;
+    }
+
+    function toggleSelectAll(chk) { rowsData.forEach(r => r.selected = chk.checked); renderTable(); }
+
+    function addItems(values) {
+      const mode = document.getElementById("modeSelect").value;
+      values.forEach(v => {
+        const clean = v.trim();
+        if (clean) {
+          rowsData.push({
+            stt: rowsData.length + 1, input_value: clean, mode, mst: "", name: "",
+            tax_authority: "", cccd: "", last_updated: "", status: "", result_status: "Chờ", note: "", selected: false
+          });
+        }
+      });
+      renderTable();
+    }
+
+    async function handleFileUpload(e) {
+      const file = e.target.files[0]; if (!file) return;
+      const fd = new FormData(); fd.append("file", file);
+      try {
+        const resp = await fetch("/api/parse-file", { method: "POST", body: fd });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || "Lỗi đọc file");
+        addItems(data.values || []);
+        addLog(`📂 Đã nhập ${data.count} mã từ file: ${file.name}`);
+      } catch (err) { alert("Lỗi đọc file: " + err.message); }
+      finally { e.target.value = ""; }
+    }
+
+    function openManualModal() {
+      document.getElementById("manualTextarea").value = "";
+      document.getElementById("manualModal").classList.add("active");
+      document.getElementById("manualTextarea").focus();
+    }
+    function confirmManualInput() {
+      const lines = document.getElementById("manualTextarea").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      if (lines.length) { addItems(lines); addLog(`✏️ Nhập thủ công ${lines.length} mã`); }
+      closeModal("manualModal");
+    }
+
+    function deleteSelectedRows() {
+      if (isRunning) { alert("Không thể xóa dòng khi đang tra cứu!"); return; }
+      const cnt = rowsData.filter(r => r.selected).length;
+      if (!cnt) { alert("Vui lòng tích chọn ít nhất một dòng để xóa!"); return; }
+      rowsData = rowsData.filter(r => !r.selected);
+      document.getElementById("chkAll").checked = false;
+      renderTable();
+      addLog(`🗑️ Đã xóa ${cnt} dòng đã chọn`);
+    }
+
+    function promptUserCaptcha(itemVal, imgBase64, hint, conf, msg) {
+      return new Promise((resolve) => {
+        captchaResolver = resolve;
+        document.getElementById("captchaItemInfo").innerHTML = `<b>Đang tra cứu:</b> <code>${itemVal}</code>` + (msg ? `<br><span style="color:#C62828;font-size:12px;">${msg}</span>` : "");
+        document.getElementById("captchaOcrBadge").innerHTML = hint ? `<span style="background:#E65100;color:#fff;padding:3px 10px;border-radius:12px;font-size:12px;">🤖 OCR gợi ý: <b>${hint}</b> (${Math.round((conf||0)*100)}%)</span>` : "";
+        document.getElementById("captchaImg").src = imgBase64;
+        const inp = document.getElementById("captchaInput");
+        inp.value = hint || "";
+        document.getElementById("captchaModal").classList.add("active");
+        setTimeout(() => { inp.focus(); inp.select(); }, 50);
+      });
+    }
+
+    function submitCaptchaModal(skipped) {
+      const val = document.getElementById("captchaInput").value.trim().toLowerCase();
+      closeModal("captchaModal");
+      if (captchaResolver) { captchaResolver({ skipped, text: val }); captchaResolver = null; }
+    }
+
+    function updateProgress(done, total) {
+      const pct = total ? Math.round((done / total) * 100) : 0;
+      document.getElementById("progressFill").style.width = pct + "%";
+      document.getElementById("progressText").textContent = `Đang xử lý: ${done}/${total} (${pct}%)`;
+    }
+
+    function setRunningUI(running) {
+      isRunning = running;
+      ["btnStart", "btnImport", "btnManual", "btnDeleteSelected"].forEach(id => document.getElementById(id).disabled = running);
+      document.getElementById("btnPause").disabled = !running;
+      document.getElementById("btnStop").disabled = !running;
+      document.getElementById("btnExportExcel").disabled = running || !rowsData.length;
+      document.getElementById("btnExportCsv").disabled = running || !rowsData.length;
+    }
+
+    function togglePause() {
+      if (!isRunning) return;
+      isPaused = !isPaused;
+      document.getElementById("btnPause").textContent = isPaused ? "▶ Tiếp tục" : "⏸ Tạm dừng";
+    }
+
+    function stopLookup() { if (isRunning) { shouldStop = true; addLog("⏹ Đang dừng..."); } }
+    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+    async function startLookup() {
+      const pending = rowsData.filter(r => r.result_status !== "Thành công");
+      if (!pending.length) { alert("Không có mã nào cần tra cứu!"); return; }
+      shouldStop = false; isPaused = false; setRunningUI(true);
+
+      const autoOcr = document.getElementById("chkOcr").checked;
+      const threshold = parseFloat(document.getElementById("ocrThreshold").value || "50") / 100.0;
+      const dMin = parseFloat(document.getElementById("delayMin").value || "1.5");
+      const dMax = parseFloat(document.getElementById("delayMax").value || "3.5");
+      const mode = document.getElementById("modeSelect").value;
+      const syncEmp = document.getElementById("chkSyncEmp").checked;
+
+      let done = 0; updateProgress(0, pending.length);
+      for (const item of pending) {
+        while (isPaused && !shouldStop) await sleep(250);
+        if (shouldStop) break;
+        item.result_status = "🔄 Đang tra..."; renderTable();
+        try {
+          const resp = await apiFetch("/api/lookup-auto", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ session_id: SESSION_ID, value: item.input_value, mode, auto_ocr: autoOcr, ocr_threshold: threshold, max_attempts: 4, sync_employee: syncEmp })
+          });
+          let res = await resp.json();
+          (res.logs || []).forEach(l => addLog(l));
+          while (res.status === "need_captcha" && !shouldStop) {
+            const userCap = await promptUserCaptcha(item.input_value, res.captcha_image, res.ocr_hint, res.ocr_confidence, res.message);
+            if (userCap.skipped) { res = { status: "skipped" }; break; }
+            const mResp = await apiFetch("/api/lookup-manual", {
+              method: "POST", headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ session_id: SESSION_ID, value: item.input_value, mode, captcha_text: userCap.text, sync_employee: syncEmp })
+            });
+            res = await mResp.json();
+          }
+          if (res.status === "ok" && res.data) {
+            Object.assign(item, res.data); item.result_status = "Thành công"; item.note = "";
+            addLog(`✅ [${item.input_value}] → MST: ${item.mst} | ${item.name}`);
+          } else if (res.status === "not_found") {
+            item.result_status = "❌ Không tìm thấy"; item.note = "NOT_FOUND";
+          } else if (res.status === "skipped") {
+            item.result_status = "⏭ Bỏ qua"; item.note = "USER_SKIPPED";
+          } else {
+            item.result_status = "⚠️ Lỗi"; item.note = res.error || "ERROR";
+          }
+        } catch (err) {
+          item.result_status = "🔌 Lỗi kết nối"; item.note = err.message;
+        }
+        done++; renderTable(); updateProgress(done, pending.length);
+        if (done < pending.length && !shouldStop) await sleep((dMin + Math.random() * Math.max(0, dMax - dMin)) * 1000);
+      }
+      setRunningUI(false);
+      const okCount = rowsData.filter(r => r.result_status === "Thành công").length;
+      document.getElementById("progressText").textContent = `Hoàn tất: ${okCount}/${rowsData.length} thành công ✓`;
+    }
+
+    async function exportFile(format) {
+      if (!rowsData.length) return;
+      const resp = await fetch("/api/export", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rows: rowsData, format })
+      });
+      const blob = await resp.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = format === "excel" ? "Ket_qua_tra_cuu_MST.xlsx" : "Ket_qua_tra_cuu_MST.csv";
+      a.click(); URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>

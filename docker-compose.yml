@@ -1,0 +1,29 @@
+services:
+  mst-web:
+    build: .
+    container_name: mst_system_v3
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - SECRET_KEY=${SECRET_KEY:-welstory-mst-system-v3-secret-key}
+      - DEFAULT_ADMIN_PASSWORD=${DEFAULT_ADMIN_PASSWORD:-admin123}
+      # Để dùng PostgreSQL trên Cloud/Server, bỏ comment dòng dưới và bật service db:
+      # - DATABASE_URL=postgresql://mst_user:mst_pass@db:5432/mst_db
+    volumes:
+      - mst_data:/app/data
+
+  # Bỏ comment nếu muốn dùng PostgreSQL thay cho SQLite:
+  # db:
+  #   image: postgres:16-alpine
+  #   restart: unless-stopped
+  #   environment:
+  #     POSTGRES_USER: mst_user
+  #     POSTGRES_PASSWORD: mst_pass
+  #     POSTGRES_DB: mst_db
+  #   volumes:
+  #     - pg_data:/var/lib/postgresql/data
+
+volumes:
+  mst_data:
+  # pg_data:
