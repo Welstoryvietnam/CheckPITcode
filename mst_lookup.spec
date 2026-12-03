@@ -89,7 +89,7 @@ hiddenimports = [
 ]
 
 a = Analysis(
-    [str(ROOT / "main.py")],
+    [str(ROOT / "desktop_main.py")],
     pathex=[str(ROOT)],
     binaries=[],
     datas=datas_ddddocr,
