@@ -256,7 +256,10 @@ class GDTScraper:
                 break
 
         if not table:
-            raise ValueError("NOT_FOUND")
+            # Nếu không có bảng kết quả lẫn thông báo "không tìm thấy",
+            # tức là F5 BIG-IP / WebSphere vừa reset phiên hoặc trả về form trắng → thử lại với CAPTCHA mới
+            time.sleep(1.5)
+            raise ValueError("CAPTCHA_WRONG")
 
         rows = table.find_all("tr")
         data_rows = [r for r in rows if r.find("td")]
