@@ -169,6 +169,45 @@ async def parse_file(file: UploadFile = File(...)):
     return {"values": values, "count": len(values)}
 
 
+def _fallback_personal_auto(
+    scraper: GDTScraper,
+    value: str,
+    ocr_threshold: float,
+    db: Session,
+    checked_by: str,
+    sync_employee: bool,
+    logs: list[str],
+):
+    """Tự động kiểm tra bổ sung sang mstcn.jsp (Cá nhân) khi mstdn.jsp trả về NOT_FOUND."""
+    if not is_ocr_available():
+        return None
+    logs.append(f"🔄 [{value}] Không thấy trên mstdn.jsp, đang kiểm tra tiếp trên mstcn.jsp (Cá nhân)...")
+    for _ in range(1, 5):
+        try:
+            scraper.init_session(mode="personal")
+            fb_img = scraper.get_captcha_image()
+            fb_ocr, fb_conf = solve_captcha(fb_img) if fb_img else ("", 0.0)
+            if not fb_ocr or fb_conf < ocr_threshold:
+                continue
+            fb_data = scraper.lookup_by_cccd(value, fb_ocr)
+            if isinstance(fb_data, list):
+                fb_data = fb_data[0]
+            record_lookup_result(
+                db, input_value=value, data=fb_data,
+                result_status="Thành công", checked_by=checked_by,
+                sync_employee=sync_employee,
+            )
+            db.commit()
+            return {"status": "ok", "data": fb_data, "logs": logs}
+        except ValueError as fb_e:
+            if str(fb_e) == "CAPTCHA_WRONG":
+                continue
+            return {"status": "not_found", "logs": logs}
+        except Exception:
+            break
+    return None
+
+
 @app.post("/api/lookup-auto")
 def lookup_auto(
     req: AutoLookupRequest,
@@ -228,32 +267,37 @@ def lookup_auto(
                     logs.append(f"⚠️ [{req.value}] Sai CAPTCHA (lần {attempt}), đang tải ảnh mới...")
                     continue
                 elif code == "NOT_FOUND":
-                    # Nếu đang ở chế độ mstdn.jsp mà không thấy, tự động kiểm tra bổ sung sang mstcn.jsp (Cá nhân)
-                    if req.mode == "mst":
-                        logs.append(f"🔄 [{req.value}] Không thấy trên mstdn.jsp, đang kiểm tra tiếp trên mstcn.jsp (Cá nhân)...")
-                        for fb_attempt in range(1, 3):
-                            try:
-                                scraper.init_session(mode="personal")
-                                fb_img = scraper.get_captcha_image()
-                                fb_ocr, fb_conf = solve_captcha(fb_img) if fb_img else ("", 0.0)
-                                if not fb_ocr or fb_conf < req.ocr_threshold:
-                                    continue
-                                fb_data = scraper.lookup_by_cccd(req.value, fb_ocr)
-                                if isinstance(fb_data, list):
-                                    fb_data = fb_data[0]
-                                record_lookup_result(
-                                    db, input_value=req.value, data=fb_data,
-                                    result_status="Thành công", checked_by=checked_by,
-                                    sync_employee=req.sync_employee,
-                                )
-                                db.commit()
-                                return {"status": "ok", "data": fb_data, "logs": logs}
-                            except ValueError as fb_e:
-                                if str(fb_e) == "CAPTCHA_WRONG":
-                                    continue
-                                break
-                            except Exception:
-                                break
+                    if req.mode in ("both", "mst"):
+                        fb_res = _fallback_personal_auto(
+                            scraper, req.value, req.ocr_threshold, db, checked_by, req.sync_employee, logs
+                        )
+                        if fb_res is not None:
+                            if fb_res.get("status") == "ok":
+                                return fb_res
+                            # Đã xác nhận không tìm thấy trên cả 2 cổng
+                            record_lookup_result(
+                                db, input_value=req.value, data=None,
+                                result_status="Không tìm thấy", note="NOT_FOUND",
+                                checked_by=checked_by, sync_employee=req.sync_employee,
+                            )
+                            db.commit()
+                            return fb_res
+                        # Nếu OCR thất bại khi tra cứu cổng 2 -> trả CAPTCHA của cổng Cá nhân cho người dùng nhập
+                        try:
+                            scraper.init_session(mode="personal")
+                            cap_img2 = scraper.get_captcha_image()
+                            hint2, conf2 = solve_captcha(cap_img2) if cap_img2 else ("", 0.0)
+                            return {
+                                "status": "need_captcha",
+                                "next_mode": "cccd",
+                                "captcha_image": _pil_to_base64(cap_img2) if cap_img2 else "",
+                                "ocr_hint": hint2,
+                                "ocr_confidence": conf2,
+                                "message": "Không thấy ở cổng Chung/HKD — vui lòng nhập CAPTCHA để kiểm tra tiếp cổng Cá nhân (mstcn.jsp)",
+                                "logs": logs,
+                            }
+                        except ConnectionError:
+                            pass
                     record_lookup_result(
                         db, input_value=req.value, data=None,
                         result_status="Không tìm thấy", note="NOT_FOUND",
@@ -329,6 +373,41 @@ def lookup_manual(
             except ConnectionError as ce:
                 return {"status": "error", "error": f"CONNECTION: {ce}"}
         elif code == "NOT_FOUND":
+            if req.mode in ("both", "mst"):
+                fb_logs: list[str] = []
+                fb_res = _fallback_personal_auto(
+                    scraper, req.value, 0.45, db, checked_by, req.sync_employee, fb_logs
+                )
+                if fb_res is not None:
+                    if fb_res.get("status") == "ok":
+                        return fb_res
+                    record_lookup_result(
+                        db, input_value=req.value, data=None,
+                        result_status="Không tìm thấy", note="NOT_FOUND",
+                        checked_by=checked_by, sync_employee=req.sync_employee,
+                    )
+                    db.commit()
+                    return fb_res
+                try:
+                    scraper.init_session(mode="personal")
+                    cap_img2 = scraper.get_captcha_image()
+                    hint2, conf2 = solve_captcha(cap_img2) if (cap_img2 and is_ocr_available()) else ("", 0.0)
+                    return {
+                        "status": "need_captcha",
+                        "next_mode": "cccd",
+                        "captcha_image": _pil_to_base64(cap_img2) if cap_img2 else "",
+                        "ocr_hint": hint2,
+                        "ocr_confidence": conf2,
+                        "message": "Không thấy ở cổng Chung/HKD — nhập CAPTCHA để kiểm tra tiếp cổng Cá nhân (mstcn.jsp)",
+                    }
+                except ConnectionError:
+                    pass
+            record_lookup_result(
+                db, input_value=req.value, data=None,
+                result_status="Không tìm thấy", note="NOT_FOUND",
+                checked_by=checked_by, sync_employee=req.sync_employee,
+            )
+            db.commit()
             return {"status": "not_found"}
         return {"status": "error", "error": code}
     except ConnectionError as e:

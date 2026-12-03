@@ -90,6 +90,7 @@ class LookupWorker(QThread):
             idx  = item["index"]
             typ  = item["type"]
             val  = item["value"]
+            fallback_to_personal = (typ in ("both", "mst"))
             mode = "personal" if typ == "cccd" else "business"
 
             auto_attempts = 0
@@ -152,6 +153,16 @@ class LookupWorker(QThread):
                         else:
                             self.error.emit(idx, "CAPTCHA_WRONG")
                         self.msleep(2000)
+                        continue
+                    elif code == "NOT_FOUND" and fallback_to_personal:
+                        fallback_to_personal = False
+                        typ = "cccd"
+                        mode = "personal"
+                        auto_attempts = 0
+                        self.log_message.emit(
+                            f"🔄 [{val}] Không thấy trên mstdn.jsp, đang kiểm tra tiếp trên mstcn.jsp (Cá nhân)..."
+                        )
+                        self.msleep(1000)
                         continue
                     else:
                         self.error.emit(idx, code)

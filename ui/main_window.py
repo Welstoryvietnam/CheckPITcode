@@ -261,6 +261,7 @@ class MainWindow(QMainWindow):
         cfg_lay.addWidget(QLabel("Chế độ:"))
         self.mode_combo = QComboBox()
         self.mode_combo.addItems([
+            "🔄 Tự động cả 2 cổng (mstdn.jsp + mstcn.jsp)",
             "Thông tin NNT TNCN (mstcn.jsp - Cá nhân)",
             "Thông tin NNT (mstdn.jsp - Chung / HKD / DN)",
         ])
@@ -611,7 +612,7 @@ class MainWindow(QMainWindow):
 
     def _add_items(self, values: list[str]):
         mode_idx  = self.mode_combo.currentIndex()
-        item_type = "cccd" if mode_idx == 0 else "mst"
+        item_type = "both" if mode_idx == 0 else ("cccd" if mode_idx == 1 else "mst")
         start_idx = len(self._items)
 
         for i, v in enumerate(values):

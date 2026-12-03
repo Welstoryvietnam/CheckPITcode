@@ -309,6 +309,7 @@
           <div class="control-group">
             <label>Chế độ:</label>
             <select id="modeSelect">
+              <option value="both" selected>🔄 Tự động cả 2 cổng (mstdn.jsp + mstcn.jsp)</option>
               <option value="cccd">Thông tin NNT TNCN (mstcn.jsp - Cá nhân)</option>
               <option value="mst">Thông tin NNT (mstdn.jsp - Chung / HKD / DN)</option>
             </select>
@@ -1251,12 +1252,14 @@
           });
           let res = await resp.json();
           (res.logs || []).forEach(l => addLog(l));
+          let activeMode = mode;
           while (res.status === "need_captcha" && !shouldStop) {
+            if (res.next_mode) activeMode = res.next_mode;
             const userCap = await promptUserCaptcha(item.input_value, res.captcha_image, res.ocr_hint, res.ocr_confidence, res.message);
             if (userCap.skipped) { res = { status: "skipped" }; break; }
             const mResp = await apiFetch("/api/lookup-manual", {
               method: "POST", headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ session_id: SESSION_ID, value: item.input_value, mode, captcha_text: userCap.text, sync_employee: syncEmp })
+              body: JSON.stringify({ session_id: SESSION_ID, value: item.input_value, mode: activeMode, captcha_text: userCap.text, sync_employee: syncEmp })
             });
             res = await mResp.json();
           }
