@@ -12,7 +12,11 @@ if getattr(sys, "frozen", False):
     ROOT_DIR = os.path.dirname(sys.executable)
 else:
     ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA_DIR = os.path.join(ROOT_DIR, "data")
+
+if os.environ.get("VERCEL"):
+    DATA_DIR = "/tmp/mst_data"
+else:
+    DATA_DIR = os.path.join(ROOT_DIR, "data")
 os.makedirs(DATA_DIR, exist_ok=True)
 
 DEFAULT_SQLITE_PATH = os.path.join(DATA_DIR, "mst_system.db")
