@@ -54,8 +54,9 @@ Tài liệu này hướng dẫn quy trình chuẩn để vận hành **Web App Q
 ### Tab 2: `🔍 Tra cứu hàng loạt`
 1. **Cấu hình tra cứu:**
    - **Chế độ:**
-     - `Thông tin NNT TNCN (mstcn.jsp - Cá nhân)`: Dùng khi tra cứu MST cá nhân thông thường.
-     - `Thông tin NNT (mstdn.jsp - Chung / HKD / DN)`: Dùng khi cần đối chiếu cả mã hộ kinh doanh / doanh nghiệp *(nếu không thấy trên `mstdn.jsp`, hệ thống tự động kiểm tra chéo sang `mstcn.jsp`)*.
+     - `🔄 Tự động cả 2 cổng (mstdn.jsp + mstcn.jsp)` *(Mặc định — Khuyên dùng)*: Hệ thống tra trước ở `mstdn.jsp` (phát hiện trường hợp ngừng hoạt động `03`), nếu không thấy sẽ **tự động kiểm tra tiếp sang `mstcn.jsp` (Cá nhân)** rồi mới kết luận.
+     - `Thông tin NNT TNCN (mstcn.jsp - Cá nhân)`: Chỉ tra cứu trên cổng cá nhân.
+     - `Thông tin NNT (mstdn.jsp - Chung / HKD / DN)`: Tra cứu cổng chung / HKD / DN (vẫn tự động đối chiếu sang `mstcn.jsp` nếu không thấy).
    - **Tự động giải CAPTCHA (OCR):** Tick chọn để AI tự giải mã xác nhận. Ngưỡng mặc định `50%` (nếu AI không chắc chắn, popup sẽ hiện ảnh để bạn nhập tay).
    - **Lưu tự động vào Danh sách nhân sự:** Tick chọn để đồng bộ kết quả vào Database ngay khi tra cứu.
 2. **Nhập danh sách cần tra cứu:**
